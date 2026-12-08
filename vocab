@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>单词练习 · Word Practice</title>
+<!-- 引入 EmailJS 库（用于真实发送邮件） -->
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--text:#161b2e;--muted:#7b849b;--line:#e8ebf3;--accent:#5b6cff;--accent2:#a855f7;--ok:#10b981;--bad:#ef4444;--r:18px;--shadow:0 12px 32px rgba(22,29,58,.08)}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;color:var(--text);background:radial-gradient(1200px 600px at 50% -10%,#e8ecff 0%,var(--bg) 55%) no-repeat,var(--bg)}
+  .app{max-width:760px;margin:0 auto;padding:28px 18px 90px}
+  .auth-box{max-width:400px;margin:60px auto;background:#fff;padding:30px 24px;border-radius:var(--r);box-shadow:var(--shadow);text-align:center}
+  .auth-box h2{margin:0 0 20px;font-size:22px}
+  .auth-input{width:100%;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px;margin-bottom:12px;outline:none;transition:.15s;font-family:inherit}
+  .auth-input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(91,108,255,.1)}
+  .auth-btn{width:100%;padding:14px;font-size:16px;margin-top:4px}
+  .auth-switch{font-size:14px;color:var(--muted);margin-top:18px;cursor:pointer;display:inline-block}
+  .auth-switch:hover{color:var(--accent);text-decoration:underline}
+  
+  .verify-group{display:flex;gap:10px;margin-bottom:12px;align-items:center}
+  .verify-group input{flex:1;margin-bottom:0}
+  .verify-btn{white-space:nowrap;padding:14px 16px;border-radius:12px;border:1px solid var(--accent);background:#fff;color:var(--accent);font-weight:600;cursor:pointer;font-size:14px}
+  .verify-btn:disabled{opacity:.5;cursor:not-allowed;border-color:var(--line);color:var(--muted)}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .topbar h1{font-size:22px;margin:0}
+  .user-info{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+  .badge{background:#fff;border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:13px;color:var(--muted)}
+  .btn-logout{background:none;border:none;color:var(--bad);font-size:13px;cursor:pointer;padding:0}
+  .tabs{display:flex;gap:6px;background:#fff;padding:6px;border-radius:14px;border:1px solid var(--line);margin-bottom:22px}
+  .tab{flex:1;border:0;background:transparent;padding:10px 8px;border-radius:10px;font-size:14px;color:var(--muted);cursor:pointer;font-weight:500}
+  .tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .view{display:none}.view.active{display:block}
+  .empty{text-align:center;padding:56px 20px;background:#fff;border-radius:var(--r);border:1px dashed #d6dbeb}
+  .empty-icon{font-size:40px;margin-bottom:8px}
+  .btn{border:0;border-radius:12px;padding:12px 20px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--muted)}
+  .btn.ok{background:#e9f9f1;color:#0b8a5c;flex:1}.btn.bad{background:#fdecec;color:#c93a3a;flex:1}
+  .btn.danger{background:#fdecec;color:#c93a3a}.btn.sm{padding:8px 14px;font-size:13px}
+  .toolbar{display:flex;justify-content:space-between;margin-bottom:14px}
+  .pill{font-size:13px;color:var(--muted);background:#fff;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+  .muted{color:var(--muted);font-size:13px}
+  .flashcard{perspective:1400px;height:clamp(300px,50vh,380px);cursor:pointer}
+  .fc-inner{position:relative;height:100%;transform-style:preserve-3d;transition:transform .55s}
+  .flashcard.flipped .fc-inner{transform:rotateY(180deg)}
+  .fc-face{position:absolute;inset:0;backface-visibility:hidden;background:#fff;border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px;text-align:center}
+  .fc-back{transform:rotateY(180deg);background:linear-gradient(160deg,#fff,#f7f5ff)}
+  .fc-word{font-size:clamp(24px,5.5vw,38px);font-weight:700}
+  .fc-back .fc-word{font-size:clamp(20px,4.5vw,28px)}
+  .fc-hint{font-size:13px;color:var(--muted)}
+  .fc-def{font-size:12.5px;color:var(--muted)}
+  .fc-example{font-size:13.5px;color:#4b5563;font-style:italic}
+  .fc-example-cn{font-size:12.5px;color:#6b7280}
+  .actions{display:flex;gap:12px;margin-top:18px}.actions .btn{padding:15px}
+  .quiz-card{background:#fff;border-radius:var(--r);padding:34px 24px;text-align:center}
+  .quiz-prompt{font-size:clamp(24px,5.5vw,36px);font-weight:700}
+  .quiz-sub{font-size:13px;color:var(--muted);margin-bottom:12px}
+  .options{display:grid;gap:10px;margin-top:16px}
+  .option{text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 18px;font-size:15px;cursor:pointer;font-family:inherit}
+  .option.correct{background:#e9f9f1;color:#0b8a5c}.option.wrong{background:#fdecec;color:#c93a3a}
+  .spell-form{display:flex;gap:10px;margin-top:16px}
+  .spell-form input{flex:1;border:1px solid var(--line);border-radius:14px;padding:15px 18px;font-size:16px;outline:none}
+  .feedback{margin-top:14px;font-size:15px;text-align:center;font-weight:600}
+  .feedback.ok{color:var(--ok)}.feedback.bad{color:var(--bad)}
+  .card{background:#fff;border-radius:var(--r);padding:22px;margin-bottom:18px}
+  .card h2{font-size:16px;margin:0 0 10px}
+  .card input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;outline:none;font-family:inherit}
+  .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center}.row.between{justify-content:space-between}
+  .grid3{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .word-list{list-style:none;margin:14px 0 0;padding:0;max-height:520px;overflow-y:auto}
+  .word-item{display:flex;align-items:flex-start;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+  .wi-main{flex:1}.wi-word{font-weight:600;font-size:15px}.wi-meaning{color:var(--muted);font-size:13px}
+  .del{border:0;background:transparent;color:#c3c8d8;cursor:pointer;font-size:20px}
+  .toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,20px);background:#161b2e;color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;opacity:0;transition:.3s;z-index:99}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="authView" style="display:block;">
+  <div class="auth-box">
+    <h2 id="authTitle">登录账号</h2>
+    <form id="authForm" autocomplete="on">
+      <!-- 邮箱 -->
+      <input class="auth-input" id="authEmail" type="email" placeholder="邮箱地址" autocomplete="email" required style="display:none;" />
+      
+      <!-- 验证码（仅注册时显示） -->
+      <div class="verify-group" id="verifyGroup" style="display:none;">
+        <input class="auth-input" id="authCode" type="text" placeholder="输入验证码" maxlength="6" />
+        <button type="button" class="verify-btn" id="btnSendCode">获取验证码</button>
+      </div>
+
+      <!-- 用户名和密码 -->
+      <input class="auth-input" id="authUser" type="text" placeholder="用户名 (Username)" autocomplete="username" required />
+      <input class="auth-input" id="authPass" type="password" placeholder="密码" autocomplete="current-password" required />
+      
+      <button class="btn primary auth-btn" type="submit" id="authSubmit">登录</button>
+    </form>
+    <div class="auth-switch" id="authSwitch">还没有账号？去注册</div>
+  </div>
+</div>
+
+<div class="app" id="mainView" style="display:none;">
+  <header class="topbar">
+    <div>
+      <h1>单词练习</h1>
+      <div class="user-info">
+        欢迎，<span id="displayUser" style="font-weight:600;color:var(--accent)"></span>
+        <button class="btn-logout" id="btnLogout">退出</button>
+      </div>
+    </div>
+    <div class="badge" id="wordCount">0 个单词</div>
+  </header>
+  <nav class="tabs">
+    <button class="tab active" data-view="learn">学习</button>
+    <button class="tab" data-view="quiz">测验</button>
+    <button class="tab" data-view="spell">拼写</button>
+    <button class="tab" data-view="lib">词库</button>
+  </nav>
+  <main>
+    <section class="view active" id="view-learn">
+      <div class="empty" data-empty-hint><div class="empty-icon">📚</div><p>词库是空的</p></div>
+      <div data-need-words>
+        <div class="toolbar"><span class="pill" id="learnProgress">0 / 0</span><button class="btn ghost sm" id="btnRestartLearn">重新开始</button></div>
+        <div class="flashcard" id="flashcard"><div class="fc-inner"><div class="fc-face fc-front"><div class="fc-word" id="fcWord">—</div><div class="fc-hint">点击卡片翻转</div></div><div class="fc-face fc-back"><div class="fc-word" id="fcMeaning">—</div><div class="fc-def" id="fcDefinition"></div><div class="fc-example" id="fcExample"></div><div class="fc-example-cn" id="fcExampleCn"></div></div></div></div>
+        <div class="actions"><button class="btn bad" id="btnWrong">不认识</button><button class="btn ok" id="btnRight">认识</button></div>
+      </div>
+    </section>
+    <section class="view" id="view-quiz">
+      <div class="empty" data-empty-hint><p>词库是空的</p></div>
+      <div data-need-words><div class="toolbar"><span class="pill" id="quizScore">得分 0 / 0</span><button class="btn ghost sm" id="btnSkipQuiz">跳过</button></div><div class="quiz-card"><div class="quiz-sub" id="quizSub">选择正确的释义</div><div class="quiz-prompt" id="quizPrompt">—</div></div><div class="options" id="quizOptions"></div></div>
+    </section>
+    <section class="view" id="view-spell">
+      <div class="empty" data-empty-hint><p>词库是空的</p></div>
+      <div data-need-words><div class="toolbar"><span class="pill" id="spellScore">正确 0 / 0</span><button class="btn ghost sm" id="btnSpellHint">提示</button></div><div class="quiz-card"><div class="quiz-sub">根据释义拼写单词</div><div class="quiz-prompt" id="spellMeaning">—</div></div><form class="spell-form" id="spellForm"><input id="spellInput" placeholder="输入英文..." autocomplete="off" /><button class="btn primary" type="submit">检查</button></form><div class="feedback" id="spellFeedback"></div></div>
+    </section>
+    <section class="view" id="view-lib">
+      <div class="card"><h2>批量添加</h2><textarea id="importArea" rows="4" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;font-family:inherit" placeholder="单词 中文..."></textarea><div class="row"><button class="btn primary" id="btnImport">导入</button></div></div>
+      <div class="card"><h2>单个添加</h2><div class="grid3"><input id="addWord" placeholder="单词" /><input id="addMeaning" placeholder="中文" /></div><div class="grid3" style="margin-top:10px"><input id="addDefinition" placeholder="英文释义" /><input id="addExample" placeholder="英文例句" /><input id="addExampleCn" placeholder="例句翻译" /></div><div class="row"><button class="btn primary" id="btnAdd">添加</button></div></div>
+      <div class="card"><div class="row between"><h2 style="margin:0">我的词库</h2><button class="btn danger sm" id="btnClearAll">清空</button></div><ul class="word-list" id="wordList"></ul></div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* =========================================================
+   ⚠️ 配置区域：如果你以后想真实发送邮件
+   1. 去 https://www.emailjs.com/ 注册免费账号
+   2. 绑定你的邮箱，创建一个 Service 和 Template
+   3. 把对应的 ID 填到下面，并把 DEMO_MODE 改成 false
+   ========================================================= */
+const DEMO_MODE = true; // 默认开启演示模式（验证码弹窗显示）
+const EMAILJS_PUBLIC_KEY = "YOUR_PUBLIC_KEY";
+const EMAILJS_SERVICE_ID = "YOUR_SERVICE_ID";
+const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID";
+/* ========================================================= */
+
+const DEFAULT_WORDS = [
+  {word:"distinction",meaning:"区别；差别",definition:"a clear difference",example:"There is a crucial distinction between fact and opinion.",exampleCn:"事实与观点之间有重要的区别。"},
+  {word:"exception",meaning:"例外",definition:"not included",example:"Everyone must follow the rules, with no exception.",exampleCn:"每个人都必须遵守规则。"},
+  {word:"assumption",meaning:"假设",definition:"accepted as true",example:"The argument is based on a false assumption.",exampleCn:"这个论点基于一个错误的假设。"},
+  {word:"assembling",meaning:"集合；组装",definition:"bringing together",example:"Assembling the evidence took several weeks.",exampleCn:"收集证据花了好几个星期。"},
+  {word:"licensing",meaning:"许可；授权",definition:"giving permission",example:"The company applied for a licensing agreement.",exampleCn:"该公司申请了许可协议。"},
+  {word:"potential",meaning:"潜在的；潜力",definition:"possible but not yet actual",example:"She has great potential as a writer.",exampleCn:"她有很大的潜力。"},
+  {word:"necessity",meaning:"必要性；必需品",definition:"something necessary",example:"Clean water is a basic necessity of life.",exampleCn:"清洁的水是基本必需品。"},
+  {word:"advocate",meaning:"提倡",definition:"to publicly support",example:"Many experts advocate stricter laws.",exampleCn:"许多专家提倡更严格的法律。"},
+  {word:"compelling",meaning:"令人信服的",definition:"very convincing",example:"The report offers compelling evidence.",exampleCn:"该报告提供了令人信服的证据。"},
+  {word:"concede",meaning:"承认；让步",definition:"to admit",example:"He conceded that he had made a mistake.",exampleCn:"他承认自己犯了错。"},
+  {word:"consensus",meaning:"共识",definition:"general agreement",example:"The committee reached a consensus.",exampleCn:"委员会达成了共识。"},
+  {word:"contradict",meaning:"反驳；矛盾",definition:"to state the opposite",example:"The new data contradict the earlier findings.",exampleCn:"新数据与之前的发现相矛盾。"},
+  {word:"controversy",meaning:"争议",definition:"public disagreement",example:"The policy caused widespread controversy.",exampleCn:"这项政策引发了广泛争议。"},
+  {word:"crucial",meaning:"关键的",definition:"extremely important",example:"Education plays a crucial role.",exampleCn:"教育起着关键作用。"},
+  {word:"deliberate",meaning:"故意的",definition:"done intentionally",example:"The insult was a deliberate attempt.",exampleCn:"那句侮辱是故意的。"},
+  {word:"derive",meaning:"源自",definition:"to obtain",example:"Many words derive from Latin.",exampleCn:"许多词源自拉丁语。"},
+  {word:"dilemma",meaning:"困境",definition:"difficult choice",example:"She faced the dilemma of work or family.",exampleCn:"她面临工作或家庭的两难。"},
+  {word:"discrepancy",meaning:"差异",definition:"a difference",example:"There is a discrepancy between reports.",exampleCn:"报告之间存在差异。"},
+  {word:"endorse",meaning:"支持；认可",definition:"to approve",example:"The mayor endorsed the plan.",exampleCn:"市长支持该计划。"},
+  {word:"evident",meaning:"明显的",definition:"easy to see",example:"It was evident that she was nervous.",exampleCn:"很明显她很紧张。"},
+  {word:"exaggerate",meaning:"夸大",definition:"to make larger",example:"The media often exaggerate.",exampleCn:"媒体常常夸大。"},
+  {word:"formulate",meaning:"制定",definition:"to develop",example:"The team formulated a strategy.",exampleCn:"团队制定了一项策略。"},
+  {word:"framework",meaning:"框架",definition:"basic structure",example:"The theory provides a framework.",exampleCn:"该理论提供了框架。"},
+  {word:"implication",meaning:"含义；影响",definition:"possible effect",example:"The decision has serious implications.",exampleCn:"该决定有严重影响。"},
+  {word:"impartial",meaning:"公正的",definition:"not biased",example:"A judge must remain impartial.",exampleCn:"法官必须保持公正。"},
+  {word:"incentive",meaning:"激励",definition:"encouragement",example:"Tax cuts can be an incentive.",exampleCn:"减税可以是一种激励。"},
+  {word:"inevitable",meaning:"不可避免的",definition:"certain to happen",example:"Change is inevitable.",exampleCn:"变化是不可避免的。"},
+  {word:"justify",meaning:"证明合理",definition:"to show as right",example:"Nothing can justify cruelty.",exampleCn:"没有什么能为残忍辩护。"},
+  {word:"legitimacy",meaning:"合法性",definition:"being lawful",example:"The court questioned the legitimacy.",exampleCn:"法院质疑其合法性。"},
+  {word:"mitigate",meaning:"减轻",definition:"to make less serious",example:"Steps to mitigate the damage.",exampleCn:"减轻损害的措施。"},
+  {word:"notion",meaning:"观念",definition:"an idea",example:"He rejected the notion.",exampleCn:"他拒绝了这个观念。"},
+  {word:"objection",meaning:"反对",definition:"reason for disagreeing",example:"She raised a strong objection.",exampleCn:"她提出了强烈反对。"},
+  {word:"outweigh",meaning:"超过",definition:"to be greater",example:"Benefits outweigh the costs.",exampleCn:"好处大于成本。"},
+  {word:"paradox",meaning:"悖论",definition:"contradictory statement",example:"It is a paradox that he is rich but sad.",exampleCn:"他富有却悲伤，这是一个悖论。"},
+  {word:"premise",meaning:"前提",definition:"basis of argument",example:"The argument rests on a false premise.",exampleCn:"论点建立在错误前提上。"},
+  {word:"prevail",meaning:"盛行；获胜",definition:"to win",example:"Justice will prevail.",exampleCn:"正义终将获胜。"},
+  {word:"refute",meaning:"驳斥",definition:"to prove false",example:"He refuted the theory.",exampleCn:"他驳斥了该理论。"},
+  {word:"relevant",meaning:"相关的",definition:"connected",example:"Only relevant information.",exampleCn:"仅相关信息。"},
+  {word:"rhetoric",meaning:"修辞；花言巧语",definition:"persuasive speaking",example:"Full of political rhetoric.",exampleCn:"充满政治辞令。"},
+  {word:"stance",meaning:"立场",definition:"attitude",example:"Changed its stance.",exampleCn:"改变了立场。"},
+  {word:"substantial",meaning:"大量的",definition:"large in amount",example:"Substantial funding.",exampleCn:"大量资金。"},
+  {word:"undermine",meaning:"削弱",definition:"to weaken",example:"Undermine confidence.",exampleCn:"削弱信心。"},
+  {word:"validate",meaning:"验证",definition:"to prove true",example:"Validate the findings.",exampleCn:"验证发现。"},
+  {word:"vivid",meaning:"生动的",definition:"clear images",example:"Vivid description.",exampleCn:"生动的描述。"},
+  {word:"widespread",meaning:"广泛的",definition:"existing widely",example:"Widespread support.",exampleCn:"广泛支持。"},
+  {word:"cohesive",meaning:"有凝聚力的",definition:"united",example:"A cohesive team.",exampleCn:"一个有凝聚力的团队。"},
+  {word:"inherent",meaning:"固有的",definition:"natural part",example:"Inherent risks.",exampleCn:"固有风险。"},
+  {word:"savage",meaning:"野蛮的",definition:"fierce",example:"Savage attack.",exampleCn:"野蛮攻击。"},
+  {word:"savagery",meaning:"野蛮；暴行",definition:"cruel behavior",example:"Explores savagery.",exampleCn:"探讨野蛮。"},
+  {word:"rational",meaning:"理性的",definition:"based on reason",example:"Rational discussion.",exampleCn:"理性讨论。"},
+  {word:"rationality",meaning:"理性",definition:"logical thinking",example:"Questioned rationality.",exampleCn:"质疑合理性。"},
+  {word:"instinct",meaning:"本能",definition:"natural behavior",example:"First instinct.",exampleCn:"第一本能。"},
+  {word:"constraint",meaning:"约束",definition:"limitation",example:"Time constraints.",exampleCn:"时间限制。"},
+  {word:"communal",meaning:"公共的",definition:"shared",example:"Communal kitchen.",exampleCn:"公共厨房。"},
+  {word:"collective",meaning:"集体的",definition:"done by group",example:"Collective responsibility.",exampleCn:"集体责任。"},
+  {word:"prioritize",meaning:"优先考虑",definition:"decide importance",example:"Prioritize safety.",exampleCn:"优先考虑安全。"},
+  {word:"latent",meaning:"潜在的",definition:"not visible",example:"Latent virus.",exampleCn:"潜伏病毒。"},
+  {word:"profound",meaning:"深刻的",definition:"very great",example:"Profound effect.",exampleCn:"深远影响。"},
+  {word:"corrupt",meaning:"腐败的",definition:"dishonest",example:"Corrupt official.",exampleCn:"腐败官员。"},
+  {word:"corruption",meaning:"腐败",definition:"illegal behavior",example:"Revealed corruption.",exampleCn:"揭露腐败。"},
+  {word:"restrain",meaning:"抑制",definition:"to stop",example:"Restrain anger.",exampleCn:"抑制愤怒。"},
+  {word:"restriction",meaning:"限制",definition:"rule",example:"Strict restrictions.",exampleCn:"严格限制。"},
+  {word:"discard",meaning:"丢弃",definition:"throw away",example:"Discarded rules.",exampleCn:"丢弃规则。"},
+  {word:"fracture",meaning:"分裂",definition:"a break",example:"Fracture in the group.",exampleCn:"团队分裂。"},
+  {word:"unity",meaning:"团结",definition:"joined together",example:"National unity.",exampleCn:"国家团结。"},
+  {word:"manipulate",meaning:"操纵",definition:"control unfairly",example:"Manipulate the crowd.",exampleCn:"操纵人群。"},
+  {word:"ambition",meaning:"野心",definition:"strong desire",example:"Her ambition.",exampleCn:"她的野心。"},
+  {word:"dominance",meaning:"支配",definition:"more powerful",example:"Complete dominance.",exampleCn:"完全支配。"},
+  {word:"compel",meaning:"强迫",definition:"to force",example:"Compelled to admit.",exampleCn:"被迫承认。"},
+  {word:"demonstrate",meaning:"证明",definition:"show clearly",example:"Demonstrates power.",exampleCn:"证明力量。"},
+  {word:"illustrate",meaning:"说明",definition:"explain",example:"Illustrates danger.",exampleCn:"说明危险。"},
+  {word:"tragic",meaning:"悲剧的",definition:"very sad",example:"Tragic accident.",exampleCn:"悲剧事故。"},
+  {word:"descent",meaning:"下降",definition:"movement down",example:"Began descent.",exampleCn:"开始下降。"},
+  {word:"primitive",meaning:"原始的",definition:"early stage",example:"Primitive conditions.",exampleCn:"原始条件。"},
+  {word:"empathy",meaning:"共情",definition:"understanding",example:"Shows empathy.",exampleCn:"表现出共情。"},
+  {word:"morality",meaning:"道德",definition:"right and wrong",example:"Traditional morality.",exampleCn:"传统道德。"},
+  {word:"moral",meaning:"道德的",definition:"about right",example:"Moral message.",exampleCn:"道德信息。"},
+  {word:"discipline",meaning:"纪律",definition:"controlled behavior",example:"Good discipline.",exampleCn:"良好纪律。"},
+  {word:"duty",meaning:"责任",definition:"must do",example:"Our duty.",exampleCn:"我们的责任。"},
+  {word:"virtue",meaning:"美德",definition:"good quality",example:"Honesty is a virtue.",exampleCn:"诚实是美德。"},
+  {word:"stability",meaning:"稳定",definition:"steady",example:"Economic stability.",exampleCn:"经济稳定。"},
+  {word:"cooperative",meaning:"合作的",definition:"willing to help",example:"Cooperative children.",exampleCn:"合作的孩子们。"},
+  {word:"democratic",meaning:"民主的",definition:"equal vote",example:"Democratic elections.",exampleCn:"民主选举。"},
+  {word:"assembly",meaning:"集会",definition:"gathering",example:"School assembly.",exampleCn:"学校集会。"},
+  {word:"neglect",meaning:"忽视",definition:"fail to care",example:"Neglected health.",exampleCn:"忽视健康。"},
+  {word:"supersede",meaning:"取代",definition:"replace",example:"Supersedes old methods.",exampleCn:"取代旧方法。"},
+  {word:"brutal",meaning:"残忍的",definition:"violent",example:"Brutal treatment.",exampleCn:"残忍对待。"},
+  {word:"brutality",meaning:"残暴",definition:"cruel behavior",example:"Documented brutality.",exampleCn:"记录残暴。"},
+  {word:"horrific",meaning:"可怕的",definition:"shocking",example:"Horrific accident.",exampleCn:"可怕事故。"},
+  {word:"revert",meaning:"恢复",definition:"return",example:"Reverted to habits.",exampleCn:"恢复习惯。"},
+  {word:"self-serving",meaning:"自私的",definition:"benefit self",example:"Self-serving decision.",exampleCn:"自私决定。"},
+  {word:"conch",meaning:"海螺",definition:"sea shell",example:"Blew the conch.",exampleCn:"吹响海螺。"},
+  {word:"signal",meaning:"信号",definition:"a sign",example:"Signal for help.",exampleCn:"求救信号。"},
+  {word:"survival",meaning:"生存",definition:"continuing to live",example:"Survival depended on teamwork.",exampleCn:"生存取决于团队合作。"},
+  {word:"stranded",meaning:"被困的",definition:"unable to leave",example:"Stranded on island.",exampleCn:"被困岛上。"},
+  {word:"isolated",meaning:"孤立的",definition:"separate",example:"Isolated village.",exampleCn:"孤立村庄。"},
+  {word:"chaos",meaning:"混乱",definition:"disorder",example:"Left in chaos.",exampleCn:"陷入混乱。"},
+  {word:"rebellion",meaning:"反叛",definition:"fight authority",example:"Suppressed rebellion.",exampleCn:"镇压反叛。"},
+  {word:"superstition",meaning:"迷信",definition:"not science",example:"Common superstition.",exampleCn:"常见迷信。"},
+  {word:"panic",meaning:"恐慌",definition:"sudden fear",example:"Caused panic.",exampleCn:"引起恐慌。"},
+  {word:"terror",meaning:"恐怖",definition:"extreme fear",example:"Spread terror.",exampleCn:"传播恐怖。"},
+  {word:"boundary",meaning:"边界",definition:"a limit",example:"Formed boundary.",exampleCn:"形成边界。"},
+  {word:"reckless",meaning:"鲁莽的",definition:"without thinking",example:"Reckless driving.",exampleCn:"鲁莽驾驶。"},
+  {word:"fair",meaning:"公平的",definition:"equal",example:"Fair decision.",exampleCn:"公平决定。"},
+  {word:"fairness",meaning:"公平",definition:"just",example:"Demand fairness.",exampleCn:"要求公平。"},
+  {word:"logic",meaning:"逻辑",definition:"reasoning",example:"No logic.",exampleCn:"毫无逻辑。"},
+  {word:"logical",meaning:"逻辑的",definition:"reasonable",example:"Logical conclusion.",exampleCn:"逻辑结论。"},
+  {word:"foundation",meaning:"基础",definition:"the base",example:"Foundation of friendship.",exampleCn:"友谊的基础。"},
+  {word:"stable",meaning:"稳定的",definition:"not changing",example:"Not stable.",exampleCn:"不稳定。"},
+  {word:"recognition",meaning:"认可",definition:"noticing",example:"Received recognition.",exampleCn:"获得认可。"},
+  {word:"authority",meaning:"权威",definition:"power",example:"Local authority.",exampleCn:"地方当局。"},
+  {word:"loyalty",meaning:"忠诚",definition:"faithful",example:"Showed loyalty.",exampleCn:"表现忠诚。"},
+  {word:"tribal",meaning:"部落的",definition:"relating to tribe",example:"Tribal customs.",exampleCn:"部落习俗。"},
+  {word:"impulse",meaning:"冲动",definition:"sudden desire",example:"On impulse.",exampleCn:"一时冲动。"},
+  {word:"simulate",meaning:"模拟",definition:"create conditions",example:"Simulate environment.",exampleCn:"模拟环境。"},
+  {word:"mask",meaning:"面具",definition:"a covering",example:"Mask disappointment.",exampleCn:"掩饰失望。"},
+  {word:"feast",meaning:"盛宴",definition:"large meal",example:"Prepared a feast.",exampleCn:"准备盛宴。"},
+  {word:"hunt",meaning:"打猎",definition:"chase animals",example:"Went to hunt.",exampleCn:"去打猎。"},
+  {word:"hunter",meaning:"猎人",definition:"person who hunts",example:"The hunter followed.",exampleCn:"猎人跟着。"},
+  {word:"beast",meaning:"野兽",definition:"large animal",example:"Beast hiding.",exampleCn:"野兽藏着。"},
+  {word:"innocence",meaning:"天真",definition:"free from guilt",example:"Child's innocence.",exampleCn:"孩子的天真。"},
+  {word:"truth",meaning:"真相",definition:"real facts",example:"Told the truth.",exampleCn:"说出真相。"},
+  {word:"vulnerable",meaning:"脆弱的",definition:"easily hurt",example:"Especially vulnerable.",exampleCn:"尤其脆弱。"}
+];
+
+let currentUser = null;
+let words = [], stats = {};
+let toastTimer = null;
+let generatedCode = ""; // 存储生成的验证码
+const $ = s => document.querySelector(s);
+
+// 初始化 EmailJS (如果配置了)
+if (!DEMO_MODE && EMAILJS_PUBLIC_KEY !== "YOUR_PUBLIC_KEY") {
+  emailjs.init(EMAILJS_PUBLIC_KEY);
+}
+
+function getUsersDB() { try { return JSON.parse(localStorage.getItem('wp_users') || '{}'); } catch(e){ return {}; } }
+function saveUsersDB(db) { try { localStorage.setItem('wp_users', JSON.stringify(db)); } catch(e){} }
+function getUserKey(base) { return `wp.${currentUser}.${base}`; }
+function loadUserData() {
+  try {
+    let w = localStorage.getItem(getUserKey('words'));
+    if (w) { words = JSON.parse(w); } else { words = DEFAULT_WORDS.slice(); saveUserData('words'); }
+    let s = localStorage.getItem(getUserKey('stats'));
+    stats = s ? JSON.parse(s) : {};
+  } catch(e) { words = DEFAULT_WORDS.slice(); stats = {}; }
+}
+function saveUserData(type) {
+  if(!currentUser) return;
+  try {
+    if (type === 'words') localStorage.setItem(getUserKey('words'), JSON.stringify(words));
+    if (type === 'stats') localStorage.setItem(getUserKey('stats'), JSON.stringify(stats));
+  } catch(e) {}
+}
+
+let isRegisterMode = false;
+let countdown = 0;
+let timerId = null;
+
+$('#authSwitch').addEventListener('click', () => {
+  isRegisterMode = !isRegisterMode;
+  $('#authTitle').textContent = isRegisterMode ? '注册新账号' : '登录账号';
+  $('#authSubmit').textContent = isRegisterMode ? '注册并登录' : '登录';
+  $('#authSwitch').textContent = isRegisterMode ? '已有账号？去登录' : '还没有账号？去注册';
+  $('#authEmail').style.display = isRegisterMode ? 'block' : 'none';
+  $('#authEmail').required = isRegisterMode;
+  $('#verifyGroup').style.display = isRegisterMode ? 'flex' : 'none';
+  $('#authPass').autocomplete = isRegisterMode ? 'new-password' : 'current-password';
+});
+
+// 点击发送验证码
+$('#btnSendCode').addEventListener('click', () => {
+  const email = $('#authEmail').value.trim();
+  if (!email || !email.includes('@')) return toast('请先输入正确的邮箱');
+
+  if (countdown > 0) return;
+  
+  const btn = $('#btnSendCode');
+  generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
+
+  if (DEMO_MODE) {
+    // 演示模式：直接弹窗显示验证码
+    alert(`【演示模式】\n由于没有配置发送服务器，这是你的验证码：${generatedCode}\n\n请将验证码填入输入框。`);
+    toast('验证码已生成（弹窗显示）');
+    startCountdown();
+  } else {
+    // 真实发送模式 (EmailJS)
+    btn.textContent = '发送中...';
+    btn.disabled = true;
+    const templateParams = {
+      to_email: email,
+      code: generatedCode
+    };
+    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams)
+      .then(() => {
+        toast('验证码已发送至邮箱');
+        startCountdown();
+      })
+      .catch(err => {
+        console.error(err);
+        toast('发送失败，请检查网络或配置');
+        btn.textContent = '获取验证码';
+        btn.disabled = false;
+      });
+  }
+});
+
+function startCountdown() {
+  countdown = 60;
+  const btn = $('#btnSendCode');
+  btn.disabled = true;
+  btn.textContent = `${countdown}s 后重发`;
+  timerId = setInterval(() => {
+    countdown--;
+    if (countdown <= 0) {
+      clearInterval(timerId);
+      btn.disabled = false;
+      btn.textContent = '获取验证码';
+    } else {
+      btn.textContent = `${countdown}s 后重发`;
+    }
+  }, 1000);
+}
+
+// 登录/注册提交
+$('#authForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const email = $('#authEmail').value.trim();
+  const user = $('#authUser').value.trim();
+  const pass = $('#authPass').value;
+  const code = $('#authCode').value.trim();
+  
+  if(!user || !pass) return toast('请填写用户名和密码');
+  
+  const db = getUsersDB();
+
+  if (isRegisterMode) {
+    if (!email) return toast('请填写邮箱');
+    if (!code) return toast('请输入验证码');
+    if (code !== generatedCode) return toast('验证码错误或已过期');
+    if (db[user]) return toast('用户名已存在，请换一个');
+    
+    // 注册
+    db[user] = { email, pass };
+    saveUsersDB(db);
+    toast('注册成功，正在登录...');
+    setTimeout(() => doLogin(user), 800);
+  } else {
+    // 登录
+    if (!db[user] || db[user].pass !== pass) {
+      return toast('用户名或密码错误');
+    }
+    toast('登录成功！');
+    setTimeout(() => doLogin(user), 800);
+  }
+});
+
+function doLogin(user) {
+  currentUser = user;
+  try { 
+    localStorage.setItem('wp_current_user', user); 
+    // 记住密码逻辑（明文存储虽不安全，但在纯前端单机版中能极大提升体验）
+    const db = getUsersDB();
+    if(db[user]) localStorage.setItem('wp_last_pass', db[user].pass);
+  } catch(e){}
+  
+  $('#authView').style.display = 'none';
+  $('#mainView').style.display = 'block';
+  $('#displayUser').textContent = user;
+  
+  loadUserData();
+  updateEmptyStates();
+  renderWordCount();
+  renderWordList();
+  initLearn();
+}
+
+$('#btnLogout').addEventListener('click', () => {
+  currentUser = null;
+  try { 
+    localStorage.removeItem('wp_current_user'); 
+    localStorage.removeItem('wp_last_pass'); 
+  } catch(e){}
+  $('#authPass').value = '';
+  $('#mainView').style.display = 'none';
+  $('#authView').style.display = 'block';
+});
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function recordStat(w, ok){ if(!w) return; const s = stats[w] || (stats[w]={right:0,wrong:0}); ok?s.right++:s.wrong++; saveUserData('stats'); }
+function toast(msg){ let el=document.getElementById('toast'); if(!el){el=document.createElement('div');el.id='toast';el.className='toast';document.body.appendChild(el);} el.textContent=msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2200); }
+function switchView(n){ document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===n)); document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+n)); if(n==='learn')initLearn(); if(n==='quiz')initQuiz(); if(n==='spell')initSpell(); if(n==='lib')renderWordList(); }
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>switchView(t.dataset.view)));
+
+function updateEmptyStates(){ const h=words.length>0; document.querySelectorAll('[data-empty-hint]').forEach(el=>el.style.display=h?'none':'block'); document.querySelectorAll('[data-need-words]').forEach(el=>el.style.display=h?'block':'none'); }
+function renderWordCount(){ $('#wordCount').textContent=words.length+' 个单词'; }
+function onWordsChanged(){ saveUserData('words'); renderWordCount(); updateEmptyStates(); renderWordList(); learnDirty=true; if($('#view-learn').classList.contains('active'))initLearn(); if($('#view-quiz').classList.contains('active'))initQuiz(); if($('#view-spell').classList.contains('active'))initSpell(); }
+
+let learnQueue=[],learnIdx=0,learnDirty=true;
+function startLearn(){ learnQueue=shuffle(words); learnIdx=0; learnDirty=false; showCard(); }
+function showCard(){ $('#flashcard').classList.remove('flipped'); if(learnIdx>=learnQueue.length){ $('#fcWord').textContent='🎉 本轮完成'; $('#fcMeaning').textContent='点击重头再来'; $('#fcDefinition').textContent=''; $('#fcExample').textContent=''; $('#fcExampleCn').textContent=''; $('#learnProgress').textContent=learnQueue.length+' / '+learnQueue.length; return; } const w=learnQueue[learnIdx]; $('#fcWord').textContent=w.word; $('#fcMeaning').textContent=w.meaning||''; $('#fcDefinition').textContent=w.definition||''; $('#fcExample').textContent=w.example?'“'+w.example+'”':''; $('#fcExampleCn').textContent=w.exampleCn||''; $('#learnProgress').textContent=(learnIdx+1)+' / '+learnQueue.length; }
+function flipCard(){ if(!learnQueue.length||learnIdx>=learnQueue.length)return; $('#flashcard').classList.toggle('flipped'); }
+function answerLearn(r){ if(!learnQueue.length||learnIdx>=learnQueue.length)return; recordStat(learnQueue[learnIdx].word,r); learnIdx++; showCard(); }
+function initLearn(){ if(!words.length)return; if(learnDirty||!learnQueue.length||learnIdx>=learnQueue.length)startLearn(); else showCard(); }
+$('#flashcard').addEventListener('click',flipCard); $('#btnRestartLearn').addEventListener('click',startLearn); $('#btnWrong').addEventListener('click',()=>answerLearn(false)); $('#btnRight').addEventListener('click',()=>answerLearn(true));
+
+let quizScore={right:0,total:0},quizLocked=false;
+function renderQuizScore(){ $('#quizScore').textContent='得分 '+quizScore.right+' / '+quizScore.total; }
+function initQuiz(){ if(!words.length)return; renderQuizScore(); newQuestion(); }
+function newQuestion(){ quizLocked=false; const t=words[Math.floor(Math.random()*words.length)], dir=Math.random()<0.5?'en2zh':'zh2en', aK=dir==='en2zh'?'word':'meaning', sK=dir==='en2zh'?'meaning':'word', opts=[], seen=new Set(), add=v=>{if(v&&!seen.has(v)){seen.add(v);opts.push(v)}}; add(t[sK]); for(const w of shuffle(words)){if(opts.length>=4)break; add(w[sK]);} $('#quizPrompt').textContent=t[aK]||''; $('#quizSub').textContent=dir==='en2zh'?'选择正确的释义':'选择正确的单词'; const box=$('#quizOptions'); box.innerHTML=''; if(opts.length<2){box.innerHTML='<p>需要更多单词</p>';return;} shuffle(opts).forEach(v=>{ const b=document.createElement('button'); b.className='option'; b.textContent=v; b.addEventListener('click',()=>{ if(quizLocked)return; quizLocked=true; const r=(v===t[sK]); quizScore.total++; if(r)quizScore.right++; recordStat(t.word,r); renderQuizScore(); Array.from(box.children).forEach(c=>{ if(c.tagName!=='BUTTON')return; c.disabled=true; if(c.textContent===t[sK])c.classList.add('correct'); else if(c.textContent===v&&!r)c.classList.add('wrong'); }); setTimeout(newQuestion,r?700:1300); }); box.appendChild(b); }); }
+$('#btnSkipQuiz').addEventListener('click',newQuestion);
+
+let spellTarget=null,spellScore={right:0,total:0},spellLocked=false;
+function renderSpellScore(){ $('#spellScore').textContent='正确 '+spellScore.right+' / '+spellScore.total; }
+function initSpell(){ if(!words.length)return; renderSpellScore(); newSpell(); }
+function newSpell(){ spellLocked=false; spellTarget=words[Math.floor(Math.random()*words.length)]; $('#spellMeaning').textContent=spellTarget.meaning||''; $('#spellFeedback').textContent=''; $('#spellInput').value=''; $('#spellInput').disabled=false; setTimeout(()=>$('#spellInput').focus(),60); }
+$('#spellForm').addEventListener('submit',e=>{ e.preventDefault(); if(spellLocked||!spellTarget)return; const val=$('#spellInput').value.trim().toLowerCase(), ans=spellTarget.word.trim().toLowerCase(); if(!val)return; spellLocked=true; const r=(val===ans); spellScore.total++; if(r)spellScore.right++; recordStat(spellTarget.word,r); renderSpellScore(); const fb=$('#spellFeedback'); if(r){ fb.textContent='✓ 正确'; fb.className='feedback ok'; setTimeout(newSpell,800); } else { fb.textContent='✗ 正确答案：'+ans; fb.className='feedback bad'; setTimeout(newSpell,1600); } });
+$('#btnSpellHint').addEventListener('click',()=>{ if(!spellTarget)return; $('#spellFeedback').textContent='提示：'+spellTarget.word[0]+'•'.repeat(Math.max(0,spellTarget.word.length-1)); });
+
+function renderWordList(){ const ul=$('#wordList'); ul.innerHTML=''; if(!words.length){ul.innerHTML='<li class="muted" style="padding:14px">词库为空</li>'; return;} words.forEach((w,i)=>{ const li=document.createElement('li'); li.className='word-item'; li.innerHTML=`<div class="wi-main"><div class="wi-word">${w.word}</div><div class="wi-meaning">${w.meaning} ${w.definition?'· '+w.definition:''}</div></div>`; const b=document.createElement('button'); b.className='del'; b.textContent='×'; b.onclick=()=>{ words.splice(i,1); onWordsChanged(); toast('已删除'); }; li.appendChild(b); ul.appendChild(li); }); }
+$('#btnImport').addEventListener('click',()=>{ const t=$('#importArea').value; if(!t.trim())return; const ex=new Set(words.map(w=>w.word.toLowerCase())); let a=0; t.split(/\r?\n/).forEach(l=>{ let parts=l.split(/[\t\-：, ]+/).filter(Boolean); if(parts.length>=2){ let w=parts[0], m=parts.slice(1).join(' '); if(!ex.has(w.toLowerCase())){ ex.add(w.toLowerCase()); words.push({word:w,meaning:m,definition:'',example:'',exampleCn:''}); a++; } } }); if(a){ $('#importArea').value=''; onWordsChanged(); toast('已导入'+a+'词'); } });
+$('#btnAdd').addEventListener('click',()=>{ const w=$('#addWord').value.trim(), m=$('#addMeaning').value.trim(), d=$('#addDefinition').value.trim(), e=$('#addExample').value.trim(), ec=$('#addExampleCn').value.trim(); if(!w||!m){toast('请填单词和中文');return;} if(words.some(x=>x.word.toLowerCase()===w.toLowerCase())){toast('单词已存在');return;} words.push({word:w,meaning:m,definition:d,example:e,exampleCn:ec}); onWordsChanged(); toast('已添加'); });
+$('#btnClearAll').addEventListener('click',()=>{ if(!words.length)return; if(!confirm('确定清空全部吗？'))return; words=[]; stats={}; saveUserData('stats'); onWordsChanged(); toast('已清空'); });
+
+// 自动填充并保持登录
+try {
+  let savedUser = localStorage.getItem('wp_current_user');
+  let savedPass = localStorage.getItem('wp_last_pass');
+  if (savedUser && getUsersDB()[savedUser]) {
+    doLogin(savedUser);
+  } else if (savedUser && savedPass) {
+    // 如果登录状态失效，帮用户填好表单
+    $('#authUser').value = savedUser;
+    $('#authPass').value = savedPass;
+  }
+} catch(e){}
+</script>
+</body>
+</html>
